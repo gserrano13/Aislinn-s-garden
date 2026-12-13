@@ -1537,5 +1537,263 @@ setInterval(updateCounter, 1000);
 startPetals();
 </script>
 <script src="aniversario.js?v=2"></script>
+
+<!-- ============================================================
+     EL SOL Y LA LUNA — del 13 al 28 de diciembre
+     Cada día el Sol y la Luna suben sobre sus pirámides en Teotihuacán
+     y se acercan. 20 dic: se tocan (primer beso). 28 dic: eclipse (novios).
+     Para probar sin que ella lo vea:  ?cielo=13  …  ?cielo=28
+     ============================================================ -->
+<style>
+.sl-float {
+  position: fixed; right: 16px; bottom: 16px; z-index: 50;
+  width: 78px; height: 78px; border-radius: 50%; border: none; cursor: pointer; padding: 0;
+  background: linear-gradient(180deg, #2b2147 0%, #7d4660 60%, #e39a6a 100%);
+  box-shadow: 0 8px 22px rgba(43,33,71,0.35), 0 0 0 3px rgba(255,250,242,0.9);
+  overflow: hidden; -webkit-tap-highlight-color: transparent;
+  animation: slBob 4s ease-in-out infinite;
+}
+.sl-float svg { width: 100%; height: 100%; display: block; }
+@keyframes slBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+.sl-overlay {
+  position: fixed; inset: 0; z-index: 200; overflow-y: auto; overflow-x: hidden;
+  display: none; justify-content: center;
+  background: linear-gradient(180deg, #17132e 0%, #2e2350 45%, #5a3556 100%);
+  color: #fff6ec; opacity: 0; transition: opacity 1s ease;
+}
+.sl-overlay.open { display: flex; }
+.sl-overlay.visible { opacity: 1; }
+.sl-wrap { width: 100%; max-width: 520px; padding: 1.2rem 1.1rem 2.5rem; text-align: center; }
+.sl-x {
+  position: absolute; top: 12px; right: 14px; z-index: 3; width: 38px; height: 38px; border-radius: 50%;
+  border: 1px solid rgba(255,246,236,0.4); background: rgba(255,246,236,0.08); color: #fff6ec;
+  font-size: 1.3rem; line-height: 1; cursor: pointer;
+}
+.sl-eyebrow { font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.75; margin-top: 0.6rem; }
+.sl-title { font-family: var(--script); font-size: clamp(2.4rem, 10vw, 3.4rem); line-height: 1.1; margin: 0.2rem 0 0.6rem; }
+.sl-scene { width: 100%; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,0.35); }
+.sl-scene svg { display: block; width: 100%; height: auto; }
+.sl-text {
+  font-family: var(--display); font-weight: 300; font-size: 1.1rem; line-height: 1.7;
+  margin: 1.2rem 0.2rem 0.6rem; min-height: 3.4em;
+  opacity: 0; transform: translateY(6px); transition: opacity 1s ease .4s, transform 1s ease .4s;
+}
+.sl-text.show { opacity: 1; transform: none; }
+.sl-letter {
+  font-family: var(--display); font-style: italic; font-weight: 300; font-size: 1rem; line-height: 1.75;
+  margin: 0.4rem 0 1rem; padding: 1rem 1.1rem; border-radius: 16px; background: rgba(255,246,236,0.08);
+  display: none;
+}
+.sl-count { display: none; margin: 0.4rem auto 0.8rem; padding: 0.7rem 1.3rem; border-radius: 16px; background: rgba(255,246,236,0.12); }
+.sl-count span { display: block; font-family: var(--display); font-size: 1.7rem; }
+.sl-count small { font-size: 0.64rem; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.8; }
+.sl-next { font-size: 0.85rem; opacity: 0.75; margin-bottom: 1rem; }
+.sl-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 0.6rem 0 1.2rem; }
+.sl-dot {
+  width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,246,236,0.35);
+  background: transparent; color: rgba(255,246,236,0.85); font-size: 0.68rem; font-family: var(--body);
+  cursor: pointer; padding: 0;
+}
+.sl-dot.past { background: rgba(255,246,236,0.14); }
+.sl-dot.special { border-color: #f2c27e; }
+.sl-dot.active { background: #f2c27e; color: #2b2147; border-color: #f2c27e; }
+.sl-dot:disabled { opacity: 0.3; cursor: default; }
+.sl-close {
+  padding: 0.7rem 1.5rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255,246,236,0.6); background: rgba(255,246,236,0.12);
+  color: #fff6ec; font-family: var(--body); font-size: 0.9rem;
+}
+</style>
+
+<button class="sl-float" id="slFloat" aria-label="El Sol y la Luna" style="display:none"></button>
+
+<div class="sl-overlay" id="slOverlay" role="dialog" aria-label="El Sol y la Luna">
+  <button class="sl-x" id="slX" aria-label="Cerrar">×</button>
+  <div class="sl-wrap">
+    <div class="sl-eyebrow" id="slEyebrow"></div>
+    <div class="sl-title">El Sol y la Luna</div>
+    <div class="sl-scene" id="slScene"></div>
+    <p class="sl-text" id="slText"></p>
+    <p class="sl-letter" id="slLetter"></p>
+    <div class="sl-count" id="slCount"><span id="slCountNum">365</span><small id="slCountLbl"></small></div>
+    <div class="sl-next" id="slNext"></div>
+    <div class="sl-dots" id="slDots"></div>
+    <button class="sl-close" id="slClose">ver el jardín ✿</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  /* ================= EDITA AQUÍ ================= */
+  const KISS_MESSAGE = 'Hace un año, en Teotihuacán, me diste nuestro primer beso. Ese día el cielo se acomodó para nosotros y desde entonces no he querido estar en otro lado que no sea junto a ti.';
+  const NOVIOS_MESSAGE = 'Hace un año me dijiste que sí. Desde ese 28 de diciembre somos uno, como el Sol y la Luna en un eclipse: algo que pasa muy pocas veces y que nadie más puede ver igual. Te amo.';
+  const STORY = {
+    13: 'Dicen que en Teotihuacán nacieron el Sol y la Luna. Cada uno subía desde su propia pirámide, y casi nunca coincidían en el cielo.',
+    14: 'Se habían conocido hace mucho tiempo, pero los años los llevaron a lados distintos del cielo.',
+    15: 'Hasta que un día volvieron a verse. De lejos, pero se vieron… y ninguno pudo dejar de mirar.',
+    16: 'Desde entonces, cada tarde el Sol subía un poquito más, solo para verla mejor.',
+    17: 'Y la Luna, que siempre salía tarde, empezó a salir más temprano.',
+    18: 'Las estrellas se dieron cuenta de que algo estaba pasando entre ellos.',
+    19: 'Ya casi. Mañana el cielo de Teotihuacán guarda algo especial.',
+    20: 'Y un 20 de diciembre, sobre las pirámides, el Sol y la Luna por fin se tocaron. Fue su primer beso.',
+    21: 'Después de ese beso, ninguno quiso volver a su lado del cielo.',
+    22: 'Cada día se buscaban un poquito más cerca.',
+    23: 'El Sol aprendió que la luz se siente mejor cuando se comparte.',
+    24: 'En Nochebuena, todo el cielo brillaba un poquito más por ellos.',
+    25: 'Y en Navidad entendieron que el mejor regalo era estar juntos.',
+    26: 'Ya casi no quedaba espacio entre los dos.',
+    27: 'Mañana el cielo va a ver algo que pasa muy pocas veces.',
+    28: 'El 28 de diciembre el Sol y la Luna se volvieron uno: un eclipse. El día que nos hicimos novios.'
+  };
+  /* ============================================== */
+
+  const FIRST = 13, KISS = 20, NOVIOS = 28, LAST_SHOW = 31;
+  const params = new URLSearchParams(location.search);
+  const test = parseInt(params.get('cielo'), 10);
+  const now = new Date();
+  let today = null;
+  if (test >= FIRST && test <= LAST_SHOW) today = test;
+  else if (now.getMonth() === 11 && now.getDate() >= FIRST && now.getDate() <= LAST_SHOW) today = now.getDate();
+  if (today === null) return;
+  const storyDay = Math.min(today, NOVIOS);
+
+  /* --------- posiciones (viewBox 360 x 420) --------- */
+  const R = 30;
+  const easeOut = t => 1 - Math.pow(1 - t, 2);
+  function pos(k) {
+    if (k <= KISS) {
+      const s = (k - FIRST) / (KISS - FIRST), e = easeOut(s);
+      return { mx: 95 + 55 * e, sx: 262 - 52 * e, y: 350 - 205 * e };
+    }
+    const u = (k - KISS) / (NOVIOS - KISS);
+    return { mx: 150 + 30 * u, sx: 210 - 30 * u, y: 145 - 20 * u };
+  }
+
+  let stars = '';
+  (function () {
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 70; i++) {
+      stars += `<circle cx="${(rnd() * 360).toFixed(1)}" cy="${(rnd() * 290).toFixed(1)}" r="${(0.5 + rnd() * 1.1).toFixed(2)}" fill="#fff"><animate attributeName="opacity" values="0.2;0.9;0.2" dur="${(2 + rnd() * 3).toFixed(1)}s" begin="${(rnd() * 3).toFixed(1)}s" repeatCount="indefinite"/></circle>`;
+    }
+  })();
+
+  function scene(k, small) {
+    const p = pos(k);
+    const eclipse = k >= NOVIOS, kiss = k === KISS;
+    const moonFill = eclipse ? '#1f1830' : 'url(#slMoonG)';
+    const glow = eclipse
+      ? `<circle cx="${p.sx}" cy="${p.y}" r="${R + 22}" fill="url(#slCorona)"/>
+         <circle cx="${p.sx}" cy="${p.y}" r="${R + 1.5}" fill="none" stroke="#fff3d0" stroke-width="2.2" opacity="0.95"/>
+         <circle cx="${p.sx + 19}" cy="${p.y - 23}" r="5" fill="#fffbe8"><animate attributeName="r" values="4;7;4" dur="2.4s" repeatCount="indefinite"/></circle>`
+      : kiss
+      ? `<circle cx="180" cy="${p.y}" r="20" fill="url(#slKiss)"><animate attributeName="r" values="14;34;14" dur="2.6s" repeatCount="indefinite"/></circle>`
+      : '';
+    return `<svg viewBox="0 0 360 420" ${small ? 'preserveAspectRatio="xMidYMax slice"' : ''} xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="slSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#18132f"/><stop offset="0.45" stop-color="#3b2a55"/>
+          <stop offset="0.75" stop-color="#9a5063"/><stop offset="1" stop-color="#eaa06c"/>
+        </linearGradient>
+        <radialGradient id="slSunG"><stop offset="0" stop-color="#fff2c4"/><stop offset="0.6" stop-color="#ffc66e"/><stop offset="1" stop-color="#f29a4a"/></radialGradient>
+        <radialGradient id="slSunGlow"><stop offset="0" stop-color="#ffcf80" stop-opacity="0.7"/><stop offset="1" stop-color="#ffcf80" stop-opacity="0"/></radialGradient>
+        <radialGradient id="slMoonG" cx="0.38" cy="0.35"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e5dcc8"/></radialGradient>
+        <radialGradient id="slMoonGlow"><stop offset="0" stop-color="#f4eedd" stop-opacity="0.45"/><stop offset="1" stop-color="#f4eedd" stop-opacity="0"/></radialGradient>
+        <radialGradient id="slKiss"><stop offset="0" stop-color="#fff6e0" stop-opacity="0.95"/><stop offset="1" stop-color="#ffd38a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="slCorona"><stop offset="0.55" stop-color="#fff0c8" stop-opacity="0.9"/><stop offset="1" stop-color="#ffb870" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="360" height="420" fill="url(#slSky)"/>
+      ${small ? '' : stars}
+      ${eclipse ? '' : `<circle cx="${p.sx}" cy="${p.y}" r="${R * 2.2}" fill="url(#slSunGlow)"/>
+      <circle cx="${p.mx}" cy="${p.y}" r="${R * 1.8}" fill="url(#slMoonGlow)"/>`}
+      ${glow}
+      <circle class="sl-sun" cx="${p.sx}" cy="${p.y}" r="${R}" fill="url(#slSunG)"/>
+      <circle class="sl-moon" cx="${p.mx}" cy="${p.y}" r="${R}" fill="${moonFill}"/>
+      ${eclipse ? '' : `<circle cx="${p.mx - 9}" cy="${p.y - 6}" r="4.5" fill="#d8ceb8" opacity="0.6"/><circle cx="${p.mx + 8}" cy="${p.y + 9}" r="3" fill="#d8ceb8" opacity="0.5"/>`}
+      <path d="M0,350 Q70,325 140,342 T260,334 T360,340 L360,420 L0,420 Z" fill="#5a3350" opacity="0.6"/>
+      <path d="M40,420 L52,396 L60,396 L67,380 L75,380 L82,366 L108,366 L115,380 L123,380 L130,396 L138,396 L150,420 Z" fill="#2c1a33"/>
+      <path d="M190,420 L206,392 L214,392 L222,374 L230,374 L238,356 L246,356 L253,342 L271,342 L278,356 L286,356 L294,374 L302,374 L310,392 L318,392 L334,420 Z" fill="#26162e"/>
+      <path d="M0,420 L0,410 Q180,402 360,410 L360,420 Z" fill="#1e1226"/>
+    </svg>`;
+  }
+
+  const MONTH = 'diciembre';
+  const flt = document.getElementById('slFloat');
+  const ov = document.getElementById('slOverlay');
+  const sceneBox = document.getElementById('slScene');
+
+  function show(k, animateFrom) {
+    sceneBox.innerHTML = scene(k, false);
+    // animación: suben/se acercan desde el día anterior
+    if (animateFrom && animateFrom !== k) {
+      const a = pos(animateFrom), b = pos(k);
+      const sun = sceneBox.querySelector('.sl-sun'), moon = sceneBox.querySelector('.sl-moon');
+      const t0 = performance.now(), D = 2600;
+      (function step(t) {
+        const f = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - f, 3);
+        const y = a.y + (b.y - a.y) * e;
+        sun.setAttribute('cx', a.sx + (b.sx - a.sx) * e); sun.setAttribute('cy', y);
+        moon.setAttribute('cx', a.mx + (b.mx - a.mx) * e); moon.setAttribute('cy', y);
+        if (f < 1) requestAnimationFrame(step); else sceneBox.innerHTML = scene(k, false);
+      })(t0);
+    }
+    document.getElementById('slEyebrow').textContent = `${k} · ${MONTH}`;
+    const txt = document.getElementById('slText');
+    txt.classList.remove('show'); txt.textContent = STORY[k];
+    setTimeout(() => txt.classList.add('show'), 50);
+
+    const letter = document.getElementById('slLetter'), count = document.getElementById('slCount');
+    letter.style.display = 'none'; count.style.display = 'none';
+    if (k === KISS || k === NOVIOS) {
+      letter.textContent = k === KISS ? KISS_MESSAGE : NOVIOS_MESSAGE;
+      letter.style.display = 'block';
+      const start = new Date(k === KISS ? '2025-12-20T00:00:00' : '2025-12-28T00:00:00');
+      const ref = (k === storyDay) ? new Date() : new Date(2026, 11, k);
+      document.getElementById('slCountNum').textContent = Math.max(0, Math.floor((ref - start) / 86400000));
+      document.getElementById('slCountLbl').textContent = k === KISS ? 'días desde nuestro primer beso' : 'días siendo novios';
+      count.style.display = 'inline-block';
+    }
+
+    const next = document.getElementById('slNext');
+    if (k === storyDay && k < KISS) next.textContent = `Faltan ${KISS - k} ${KISS - k === 1 ? 'día' : 'días'} para que se encuentren ✦ vuelve mañana`;
+    else if (k === storyDay && k > KISS && k < NOVIOS) next.textContent = `Faltan ${NOVIOS - k} ${NOVIOS - k === 1 ? 'día' : 'días'} para el eclipse ✦ vuelve mañana`;
+    else next.textContent = '';
+
+    document.querySelectorAll('.sl-dot').forEach(d => d.classList.toggle('active', +d.dataset.k === k));
+  }
+
+  function buildDots() {
+    const box = document.getElementById('slDots'); box.innerHTML = '';
+    for (let k = FIRST; k <= NOVIOS; k++) {
+      const b = document.createElement('button');
+      b.className = 'sl-dot' + (k < storyDay ? ' past' : '') + (k === KISS || k === NOVIOS ? ' special' : '');
+      b.dataset.k = k; b.textContent = k === KISS ? '♡' : k === NOVIOS ? '◎' : k;
+      b.disabled = k > storyDay;
+      b.addEventListener('click', () => show(k));
+      box.appendChild(b);
+    }
+  }
+
+  function open() {
+    buildDots();
+    ov.classList.add('open');
+    requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('visible')));
+    document.body.style.overflow = 'hidden';
+    show(storyDay, storyDay > FIRST ? storyDay - 1 : null);
+  }
+  function close() {
+    ov.classList.remove('visible');
+    setTimeout(() => { ov.classList.remove('open'); document.body.style.overflow = ''; }, 1000);
+  }
+
+  flt.innerHTML = scene(storyDay, true);
+  flt.style.display = 'block';
+  flt.addEventListener('click', open);
+  document.getElementById('slClose').addEventListener('click', close);
+  document.getElementById('slX').addEventListener('click', close);
+  if (today === KISS || today === NOVIOS) setTimeout(open, 700);
+})();
+</script>
+
 </body>
 </html>

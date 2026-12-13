@@ -828,6 +828,7 @@ footer {
   <div class="admin-tabs">
     <button class="admin-tab active" data-tab="bouquet">Ramo nuevo</button>
     <button class="admin-tab" data-tab="gallery">Foto de ramo</button>
+    <button class="admin-tab" data-tab="cielo">El cielo</button>
   </div>
 
   <!-- FORM RAMO -->
@@ -902,6 +903,12 @@ footer {
       <h4>Fotos en la galería</h4>
       <div id="gExisting"></div>
     </div>
+  </div>
+
+  <!-- VISTA PREVIA: EL SOL Y LA LUNA (solo admin) -->
+  <div class="admin-form" data-form="cielo">
+    <p style="font-size:0.85rem;margin-bottom:0.8rem;">Vista previa de la historia del Sol y la Luna. Toca un día para verlo como lo verá Aislinn ese día. Solo tú ves esto.</p>
+    <div id="slAdminDays" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
   </div>
 
   <!-- EXPORT -->
@@ -1655,8 +1662,8 @@ startPetals();
   let today = null;
   if (test >= FIRST && test <= LAST_SHOW) today = test;
   else if (now.getMonth() === 11 && now.getDate() >= FIRST && now.getDate() <= LAST_SHOW) today = now.getDate();
-  if (today === null) return;
-  const storyDay = Math.min(today, NOVIOS);
+  let storyDay = today === null ? NOVIOS : Math.min(today, NOVIOS);
+  let previewMode = false;
 
   /* --------- posiciones (viewBox 360 x 420) --------- */
   const R = 30;
@@ -1748,7 +1755,7 @@ startPetals();
       letter.textContent = k === KISS ? KISS_MESSAGE : NOVIOS_MESSAGE;
       letter.style.display = 'block';
       const start = new Date(k === KISS ? '2025-12-20T00:00:00' : '2025-12-28T00:00:00');
-      const ref = (k === storyDay) ? new Date() : new Date(2026, 11, k);
+      const ref = (k === storyDay && !previewMode) ? new Date() : new Date(2026, 11, k);
       document.getElementById('slCountNum').textContent = Math.max(0, Math.floor((ref - start) / 86400000));
       document.getElementById('slCountLbl').textContent = k === KISS ? 'días desde nuestro primer beso' : 'días siendo novios';
       count.style.display = 'inline-block';
@@ -1786,12 +1793,30 @@ startPetals();
     setTimeout(() => { ov.classList.remove('open'); document.body.style.overflow = ''; }, 1000);
   }
 
-  flt.innerHTML = scene(storyDay, true);
-  flt.style.display = 'block';
-  flt.addEventListener('click', open);
   document.getElementById('slClose').addEventListener('click', close);
   document.getElementById('slX').addEventListener('click', close);
-  if (today === KISS || today === NOVIOS) setTimeout(open, 700);
+  if (today !== null) {
+    flt.innerHTML = scene(storyDay, true);
+    flt.style.display = 'block';
+    flt.addEventListener('click', () => { previewMode = false; storyDay = Math.min(today, NOVIOS); open(); });
+    if (today === KISS || today === NOVIOS) setTimeout(open, 700);
+  }
+
+  // Vista previa en el panel de admin (?admin=true → ✿ → "El cielo")
+  const adminDays = document.getElementById('slAdminDays');
+  if (adminDays) {
+    for (let k = FIRST; k <= NOVIOS; k++) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn btn-secondary';
+      b.style.cssText = 'width:auto;padding:0.45rem 0.7rem;margin:0;font-size:0.8rem;';
+      b.textContent = k === KISS ? k + ' ♡' : k === NOVIOS ? k + ' ◎' : k;
+      b.addEventListener('click', () => {
+        document.getElementById('adminPanel').classList.remove('open');
+        previewMode = true; storyDay = k; open();
+      });
+      adminDays.appendChild(b);
+    }
+  }
 })();
 </script>
 
